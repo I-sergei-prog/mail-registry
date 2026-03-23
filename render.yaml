@@ -1,0 +1,19 @@
+# Blueprint для https://render.com — «New» → «Blueprint» → подключить репозиторий.
+# Либо создайте Web Service вручную и скопируйте build/start команды отсюда.
+
+services:
+  - type: web
+    name: mail-registry
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: PYTHONPATH=./vendor uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      # Обязательно для стабильных сессий админа между перезапусками (иначе каждый деплой — новый ключ)
+      - key: SESSION_SECRET
+        generateValue: true
+      # Раскомментируйте после подключения Persistent Disk (платный инстанс) с точкой монтирования /data:
+      # - key: SQLITE_PATH
+      #   value: /data/mail_registry.db

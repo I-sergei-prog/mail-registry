@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Реестр писем</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div id="project-gate" class="project-gate" role="dialog" aria-labelledby="project-gate-title">
+      <div class="project-gate-card">
+        <h1 id="project-gate-title">Выберите проект</h1>
+        <p class="muted">
+          Сначала укажите проект — реестры писем и файлов, настройки полей и фильтры относятся только к нему. Затем откроется работа с реестрами.
+        </p>
+        <label class="project-label" for="project-gate-select">Проект</label>
+        <select id="project-gate-select" class="project-select" aria-label="Проект"></select>
+        <div class="project-gate-actions">
+          <button type="button" class="btn btn-primary" id="project-gate-btn">Перейти к реестрам</button>
+        </div>
+        <div id="project-gate-error" class="error-banner hidden project-gate-error" role="alert"></div>
+        <div class="project-gate-admin-wrap">
+          <button type="button" class="btn btn-gate-admin" id="btn-gate-admin">
+            Настройки администратора
+          </button>
+          <p class="muted small project-gate-admin-hint">
+            Создание и удаление проектов, поля карточки, списки, фильтры. Требуется пароль администратора.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="app-shell" class="hidden">
+    <header>
+      <div class="project-context-bar">
+        <div class="project-context">
+          <span class="muted">Проект:</span>
+          <strong id="project-current-label" class="project-current-label">—</strong>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-change-project">Сменить проект</button>
+        </div>
+        <div class="project-bar">
+          <span class="project-bar-spacer"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-export-letters" title="Выгрузить реестр писем в Excel">Excel: письма</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-export-files" title="Выгрузить реестр файлов в Excel">Excel: файлы</button>
+        </div>
+      </div>
+      <h1>Реестр входящих и исходящих писем</h1>
+      <p>Учёт корреспонденции · номера ВХ/ИС и ВФ/ИФ в рамках выбранного проекта</p>
+      <nav class="main-nav">
+        <button type="button" class="nav-btn active" id="nav-registry" data-view="registry">Реестр</button>
+        <button type="button" class="nav-btn" id="nav-files" data-view="files">Файлы</button>
+        <button type="button" class="nav-btn" id="nav-settings" data-view="settings">Настройки</button>
+      </nav>
+    </header>
+
+    <main id="view-registry" class="view">
+      <div id="load-error" class="error-banner hidden" role="alert"></div>
+      <div class="toolbar">
+        <div class="tabs">
+          <button type="button" class="active" data-filter="all">Все</button>
+          <button type="button" data-filter="incoming">Входящие</button>
+          <button type="button" data-filter="outgoing">Исходящие</button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-open-letter-filter" title="Настроить фильтр">
+          Фильтр…<span id="letter-filter-indicator" class="filter-dot hidden" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-add">Добавить запись</button>
+      </div>
+      <div class="table-wrap table-resizable" id="letter-table-wrap">
+        <table class="data-table" id="letter-table">
+          <colgroup id="letter-colgroup"></colgroup>
+          <thead id="letter-head"></thead>
+          <tbody id="letter-body"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <main id="view-files" class="view hidden">
+      <div id="files-load-error" class="error-banner hidden" role="alert"></div>
+      <p class="muted" style="margin: 0 0 0.75rem">
+        Реестр полученных и отправленных файлов (пакеты, комплекты). Рег. № <span class="mono">ВФ</span> — входящие,
+        <span class="mono">ИФ</span> — исходящие.
+      </p>
+      <div class="toolbar">
+        <div class="tabs" id="file-tabs">
+          <button type="button" class="active" data-file-filter="all">Все</button>
+          <button type="button" data-file-filter="incoming">Полученные</button>
+          <button type="button" data-file-filter="outgoing">Отправленные</button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-open-file-filter" title="Настроить фильтр">
+          Фильтр…<span id="file-filter-indicator" class="filter-dot hidden" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-add-file">Добавить запись</button>
+      </div>
+      <div class="table-wrap table-resizable" id="file-table-wrap">
+        <table class="data-table" id="file-table">
+          <colgroup id="file-colgroup"></colgroup>
+          <thead id="file-head"></thead>
+          <tbody id="file-body"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <main id="view-settings" class="view hidden">
+      <div id="settings-error" class="error-banner hidden" role="alert"></div>
+      <div id="settings-login" class="settings-card">
+        <h2>Вход администратора</h2>
+        <p class="muted">Раздел настроек защищён паролем. По умолчанию: <span class="mono">1234</span> (смените после первого входа).</p>
+        <form id="login-form" class="form-grid" style="max-width: 320px">
+          <div>
+            <label for="login-password">Пароль</label>
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Войти</button>
+        </form>
+      </div>
+
+      <div id="settings-panel" class="hidden">
+        <div class="toolbar" style="justify-content: space-between">
+          <h2 class="settings-title">Настройки</h2>
+          <button type="button" class="btn btn-ghost" id="btn-logout">Выйти</button>
+        </div>
+
+        <div class="settings-subnav" role="tablist" aria-label="Разделы настроек">
+          <button type="button" class="settings-subnav-btn active" data-settings-pane="password">Пароль</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="projects">Проекты</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="lists">Списки</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="form">Карточка письма</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="registry">Реестр (таблица)</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="file-form">Карточка файлы</button>
+          <button type="button" class="settings-subnav-btn" data-settings-pane="file-registry">Файлы (таблица)</button>
+        </div>
+
+        <section id="pane-password" class="settings-card settings-pane">
+          <h3>Смена пароля</h3>
+          <form id="password-form" class="form-grid" style="max-width: 420px">
+            <div>
+              <label for="pw-old">Текущий пароль</label>
+              <input id="pw-old" type="password" autocomplete="current-password" required />
+            </div>
+            <div>
+              <label for="pw-new">Новый пароль (не короче 4 символов)</label>
+              <input id="pw-new" type="password" autocomplete="new-password" required minlength="4" />
+            </div>
+            <button type="submit" class="btn btn-primary">Обновить пароль</button>
+          </form>
+        </section>
+
+        <section id="pane-projects" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Проекты</h3>
+            <button type="button" class="btn btn-ghost" id="btn-project-refresh">Обновить</button>
+          </div>
+          <p class="muted small">Каждый проект — отдельные реестры писем и файлов и своя конфигурация полей.</p>
+          <form id="project-create-form" class="form-row" style="margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem">
+            <input type="text" id="project-new-name" placeholder="Название проекта" maxlength="256" style="min-width: 200px; flex: 1" />
+            <input type="text" id="project-new-slug" placeholder="slug (латиница, опционально)" maxlength="64" class="mono" style="max-width: 220px" />
+            <button type="submit" class="btn btn-primary">Создать</button>
+          </form>
+          <div class="table-wrap">
+            <table class="settings-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Название</th>
+                  <th>Slug</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="projects-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="pane-lists" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Выпадающие списки</h3>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-ghost" id="btn-add-list">Добавить список</button>
+              <button type="button" class="btn btn-primary" id="btn-save-config-lists">Сохранить</button>
+            </div>
+          </div>
+          <p class="muted small">Обязательны списки <span class="mono">channel</span> и <span class="mono">status</span>. Для поля типа «список» укажите имя списка.</p>
+          <div id="lists-editor"></div>
+        </section>
+
+        <section id="pane-form" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Поля карточки письма</h3>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-ghost" id="btn-add-builtin-field">Стандартное поле</button>
+              <button type="button" class="btn btn-ghost" id="btn-add-field">Своё поле</button>
+              <button type="button" class="btn btn-primary" id="btn-save-config-form">Сохранить</button>
+            </div>
+          </div>
+          <p class="muted small">
+            Настройка полей формы при создании и редактировании письма. Своё поле — ключ <span class="mono">extra_имя</span>.
+          </p>
+          <div class="table-wrap settings-fields-wrap" style="margin-top: 0.75rem">
+            <table class="settings-table settings-fields-table">
+              <thead id="fields-form-head"></thead>
+              <tbody id="fields-editor-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="pane-registry" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Поля таблицы реестра</h3>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-primary" id="btn-save-config-registry">Сохранить</button>
+            </div>
+          </div>
+          <p class="muted small">Какие колонки показывать в таблице реестра писем и в каком порядке.</p>
+          <div class="table-wrap settings-fields-wrap" style="margin-top: 0.75rem">
+            <table class="settings-table settings-fields-table">
+              <thead id="fields-registry-head"></thead>
+              <tbody id="fields-registry-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="pane-file-form" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Поля карточки файлов</h3>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-ghost" id="btn-add-file-builtin-field">Стандартное поле</button>
+              <button type="button" class="btn btn-ghost" id="btn-add-file-field">Своё поле</button>
+              <button type="button" class="btn btn-primary" id="btn-save-config-file-form">Сохранить</button>
+            </div>
+          </div>
+          <p class="muted small">
+            Настройка полей формы при создании и редактировании записи о файлах. Своё поле — ключ <span class="mono">extra_имя</span> (хранится в JSON, как у письма).
+          </p>
+          <div class="table-wrap settings-fields-wrap" style="margin-top: 0.75rem">
+            <table class="settings-table settings-fields-table">
+              <thead id="fields-file-form-head"></thead>
+              <tbody id="fields-file-editor-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="pane-file-registry" class="settings-card settings-pane hidden">
+          <div class="section-head">
+            <h3>Поля таблицы реестра файлов</h3>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-primary" id="btn-save-config-file-registry">Сохранить</button>
+            </div>
+          </div>
+          <p class="muted small">Какие колонки показывать в таблице реестра файлов и в каком порядке.</p>
+          <div class="table-wrap settings-fields-wrap" style="margin-top: 0.75rem">
+            <table class="settings-table settings-fields-table">
+              <thead id="fields-file-registry-head"></thead>
+              <tbody id="fields-file-registry-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+    </div>
+
+    <div id="file-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal modal-wide">
+        <h2 id="file-modal-title">Файл / пакет</h2>
+        <div id="file-form-error" class="error-banner hidden" role="alert"></div>
+        <form id="file-form">
+          <div id="file-form-fields" class="form-grid letter-form-grid"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="file-btn-cancel">Отмена</button>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+          </div>
+        </form>
+        <button type="button" class="btn btn-ghost" id="file-btn-close" style="margin-top: 0.5rem; width: 100%">Закрыть</button>
+      </div>
+    </div>
+
+    <div id="modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal modal-wide">
+        <h2 id="modal-title">Новая запись</h2>
+        <div id="form-error" class="error-banner hidden" role="alert"></div>
+        <form id="letter-form">
+          <div id="letter-form-fields" class="form-grid letter-form-grid"></div>
+          <div id="letter-relations-section" class="letter-relations-section hidden">
+            <h3 class="relations-heading">Связи с другими письмами</h3>
+            <p class="muted small">Направленные связи «от этого письма». Для ответа на входящее создайте связь на исходящее и т.п.</p>
+            <ul id="letter-relations-list" class="relations-list"></ul>
+            <div class="form-row relations-add" style="flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem">
+              <input type="number" id="rel-to-id" min="1" placeholder="ID письма «куда»" class="mono" style="max-width: 140px" />
+              <select id="rel-type" title="Тип связи">
+                <option value="related">связано</option>
+                <option value="reply">ответ</option>
+                <option value="forward">пересылка</option>
+                <option value="duplicate">дубликат / копия</option>
+              </select>
+              <input type="text" id="rel-note" placeholder="Заметка" style="min-width: 120px; flex: 1" maxlength="500" />
+              <button type="button" class="btn btn-ghost" id="rel-add-btn">Добавить связь</button>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="btn-cancel">Отмена</button>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+          </div>
+        </form>
+        <button type="button" class="btn btn-ghost" id="btn-close-modal" style="margin-top: 0.5rem; width: 100%">
+          Закрыть
+        </button>
+      </div>
+    </div>
+
+    <div id="filter-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="filter-modal-title">
+      <div class="modal modal-wide filter-modal-card">
+        <h2 id="filter-modal-title">Фильтр</h2>
+        <p class="muted small" id="filter-modal-hint">Условия объединяются по И (все должны выполняться).</p>
+
+        <div class="filter-modal-section">
+          <label class="filter-label" for="filter-saved-select">Сохранённый фильтр</label>
+          <select id="filter-saved-select" class="inp-inline filter-saved-select">
+            <option value="">— не использовать —</option>
+          </select>
+        </div>
+
+        <div class="filter-modal-section">
+          <div class="section-head" style="margin-bottom: 0.5rem">
+            <span class="filter-label">Дополнительные условия</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="filter-add-rule">+ Условие</button>
+          </div>
+          <div id="filter-rules-host" class="filter-rules-host"></div>
+        </div>
+
+        <div class="form-actions filter-modal-actions">
+          <button type="button" class="btn btn-ghost" id="filter-btn-reset">Сбросить</button>
+          <button type="button" class="btn btn-ghost" id="filter-btn-cancel">Закрыть</button>
+          <button type="button" class="btn btn-primary" id="filter-btn-apply">Применить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

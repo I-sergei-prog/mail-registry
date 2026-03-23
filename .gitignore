@@ -1,0 +1,25 @@
+# Secrets
+.session_secret
+.env
+*.env.local
+
+# Database (локальные данные)
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+.eggs/
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
